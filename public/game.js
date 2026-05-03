@@ -2,34 +2,34 @@ const API_BASE = '/api';
 
 const DIFFICULTY_SETTINGS = {
     easy: {
+        baseBpm: 45,
+        maxBpm: 55,
+        signalCount: 15,
+        fallDuration: 4000,
+        minSignalInterval: 1500,
+        perfectWindow: 150,
+        greatWindow: 250,
+        goodWindow: 400
+    },
+    normal: {
+        baseBpm: 55,
+        maxBpm: 70,
+        signalCount: 25,
+        fallDuration: 3500,
+        minSignalInterval: 1200,
+        perfectWindow: 120,
+        greatWindow: 200,
+        goodWindow: 350
+    },
+    hard: {
         baseBpm: 70,
         maxBpm: 90,
-        signalCount: 20,
-        baseTrackSpeed: 2,
-        maxTrackSpeed: 3,
+        signalCount: 35,
+        fallDuration: 3000,
+        minSignalInterval: 1000,
         perfectWindow: 100,
         greatWindow: 180,
         goodWindow: 300
-    },
-    normal: {
-        baseBpm: 85,
-        maxBpm: 110,
-        signalCount: 30,
-        baseTrackSpeed: 2.5,
-        maxTrackSpeed: 3.5,
-        perfectWindow: 80,
-        greatWindow: 150,
-        goodWindow: 250
-    },
-    hard: {
-        baseBpm: 100,
-        maxBpm: 130,
-        signalCount: 40,
-        baseTrackSpeed: 3,
-        maxTrackSpeed: 4,
-        perfectWindow: 60,
-        greatWindow: 120,
-        goodWindow: 200
     }
 };
 
@@ -180,41 +180,53 @@ function initAudio() {
 
 function generateSignals() {
     const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
-    const baseBeatInterval = 60000 / settings.baseBpm;
     
     gameState.signals = [];
     
-    let currentTime = 2000;
-    let currentBeatInterval = baseBeatInterval;
+    let currentHitTime = settings.fallDuration + 1500;
     
     for (let i = 0; i < settings.signalCount; i++) {
         const progress = i / settings.signalCount;
-        currentBeatInterval = 60000 / (settings.baseBpm + (settings.maxBpm - settings.baseBpm) * progress * 0.5);
+        
+        const baseBeatInterval = 60000 / settings.baseBpm;
+        const maxBeatInterval = 60000 / settings.maxBpm;
+        const currentBeatInterval = baseBeatInterval - (baseBeatInterval - maxBeatInterval) * progress * 0.4;
         
         const signalType = getRandomSignalType();
-        const beatVariation = (Math.random() - 0.5) * 0.2;
+        const beatVariation = (Math.random() - 0.5) * 0.15;
         
         const signal = {
             id: i,
             type: signalType,
-            time: currentTime,
+            hitTime: currentHitTime,
+            spawnTime: currentHitTime - settings.fallDuration,
+            fallDuration: settings.fallDuration,
             hit: false,
             judgment: null,
-            holdTime: signalType === SIGNAL_TYPES.HOLD ? currentBeatInterval * (1 + Math.random()) : 0,
+            holdTime: signalType === SIGNAL_TYPES.HOLD ? currentBeatInterval * 1.5 : 0,
             progress: progress
         };
         
         gameState.signals.push(signal);
         
-        const nextInterval = currentBeatInterval * (1 + beatVariation + (Math.random() > 0.7 ? 0.4 : 0));
-        currentTime += nextInterval;
+        let nextInterval = currentBeatInterval * (1 + beatVariation);
+        if (nextInterval < settings.minSignalInterval) {
+            nextInterval = settings.minSignalInterval;
+        }
+        
+        if (Math.random() > 0.75) {
+            nextInterval += currentBeatInterval * 0.5;
+        }
+        
+        currentHitTime += nextInterval;
     }
     
-    gameState.totalGameDuration = currentTime;
+    gameState.totalGameDuration = currentHitTime + 1000;
 }
 
 function getRandomSignalType() {
     const types = [
+        SIGNAL_TYPES.NORMAL,
         SIGNAL_TYPES.NORMAL,
         SIGNAL_TYPES.NORMAL,
         SIGNAL_TYPES.NORMAL,
@@ -225,20 +237,8 @@ function getRandomSignalType() {
     return types[Math.floor(Math.random() * types.length)];
 }
 
-function getCurrentSpeedSettings() {
-    const settings = DIFFICULTY_SETTINGS[gameState.difficulty];
-    const hitSignals = gameState.signals.filter(s => s.hit).length;
-    const progress = Math.min(hitSignals / Math.max(settings.signalCount - 5, 1), 1);
-    
-    const speedMultiplier = 1 + progress * 0.3;
-    
-    return {
-        bpm: settings.baseBpm + (settings.maxBpm - settings.baseBpm) * progress * 0.6,
-        trackSpeed: settings.baseTrackSpeed + (settings.maxTrackSpeed - settings.baseTrackSpeed) * progress * 0.5,
-        perfectWindow: settings.perfectWindow,
-        greatWindow: settings.greatWindow,
-        goodWindow: settings.goodWindow
-    };
+function getCurrentSettings() {
+    return DIFFICULTY_SETTINGS[gameState.difficulty];
 }
 
 function startGameLoop() {
@@ -250,23 +250,20 @@ function gameLoop() {
     if (!gameState.isPlaying) return;
     
     const currentTime = performance.now() - gameState.startTime;
-    const dynamicSettings = getCurrentSpeedSettings();
+    const settings = getCurrentSettings();
     
     const trackHeight = gameState.trackElement.clientHeight;
     const hitLine = document.getElementById('hitLine');
     gameState.hitLineY = hitLine.offsetTop + hitLine.clientHeight / 2;
-    const startY = -50;
+    const startY = -60;
     const totalDistance = gameState.hitLineY - startY;
     
     gameState.signals.forEach((signal, index) => {
         if (signal.hit) return;
         
-        const timeUntilHit = signal.time - currentTime;
-        const timeAfterHit = currentTime - signal.time;
+        if (currentTime < signal.spawnTime) return;
         
-        if (timeUntilHit > 2500) return;
-        
-        if (timeAfterHit > dynamicSettings.goodWindow) {
+        if (currentTime > signal.hitTime + settings.goodWindow) {
             if (!signal.hit) {
                 handleMiss(signal);
             }
@@ -275,16 +272,14 @@ function gameLoop() {
         
         const signalElement = document.getElementById(`signal-${signal.id}`);
         
-        if (!signalElement && timeUntilHit <= 2500) {
+        if (!signalElement) {
             createSignalElement(signal);
         }
         
         if (signalElement) {
-            const baseSettings = DIFFICULTY_SETTINGS[gameState.difficulty];
-            const avgSpeed = (baseSettings.baseTrackSpeed + dynamicSettings.trackSpeed) / 2;
-            const travelTime = totalDistance / avgSpeed * 1000 / totalDistance;
-            const progress = 1 - (timeUntilHit / travelTime);
-            const y = startY + (progress * totalDistance);
+            const elapsedSinceSpawn = currentTime - signal.spawnTime;
+            const fallProgress = Math.min(elapsedSinceSpawn / signal.fallDuration, 1);
+            const y = startY + (totalDistance * fallProgress);
             signalElement.style.top = `${y}px`;
             
             if (signal.type === SIGNAL_TYPES.HOLD && signal.holdStartTime) {
@@ -297,7 +292,11 @@ function gameLoop() {
         }
     });
     
-    playBeatSound(currentTime, dynamicSettings.bpm);
+    const hitSignals = gameState.signals.filter(s => s.hit).length;
+    const progress = Math.min(hitSignals / Math.max(settings.signalCount - 5, 1), 1);
+    const currentBpm = settings.baseBpm + (settings.maxBpm - settings.baseBpm) * progress * 0.3;
+    
+    playBeatSound(currentTime, currentBpm);
     checkGameEnd();
     
     gameState.animationFrame = requestAnimationFrame(gameLoop);
@@ -429,7 +428,7 @@ function checkSignalHit(pressedType, isHoldRelease) {
         if (signal.hit) continue;
         if (signal.type !== pressedType) continue;
         
-        const timeDiff = Math.abs(signal.time - currentTime);
+        const timeDiff = Math.abs(signal.hitTime - currentTime);
         
         if (timeDiff <= settings.goodWindow && timeDiff < bestTimeDiff) {
             targetSignal = signal;
