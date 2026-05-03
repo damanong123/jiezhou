@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>节奏大师 - 游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <!-- 游戏开始界面 -->
+        <div id="startScreen" class="screen">
+            <div class="game-header">
+                <h1>节奏大师</h1>
+                <div id="userInfo" class="user-info">
+                    <span id="welcomeText">欢迎，玩家</span>
+                    <button id="logoutBtn" class="btn btn-small">退出</button>
+                </div>
+            </div>
+            
+            <div class="game-stats">
+                <div class="stat-box">
+                    <span class="stat-label">最高分</span>
+                    <span id="highScore" class="stat-value">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">最佳评级</span>
+                    <span id="bestRating" class="stat-value">-</span>
+                </div>
+            </div>
+            
+            <div class="game-controls">
+                <div class="difficulty-select">
+                    <label for="difficulty">选择难度：</label>
+                    <select id="difficulty">
+                        <option value="easy">简单</option>
+                        <option value="normal" selected>普通</option>
+                        <option value="hard">困难</option>
+                    </select>
+                </div>
+                
+                <div class="game-instructions">
+                    <h3>操作说明</h3>
+                    <div class="instruction-item">
+                        <span class="key key-normal">A</span>
+                        <span class="signal-type signal-normal">普通信号</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key key-blue">S</span>
+                        <span class="signal-type signal-blue">蓝色信号</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key key-red">D</span>
+                        <span class="signal-type signal-red">红色信号</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key key-hold">空格</span>
+                        <span class="signal-type signal-hold">长按信号</span>
+                    </div>
+                </div>
+                
+                <button id="startGameBtn" class="btn btn-large btn-primary">开始游戏</button>
+            </div>
+        </div>
+        
+        <!-- 游戏进行界面 -->
+        <div id="gameScreen" class="screen hidden">
+            <div class="game-header">
+                <div class="game-info">
+                    <span id="currentScore">得分: 0</span>
+                    <span id="combo">连击: 0</span>
+                </div>
+                <button id="exitGameBtn" class="btn btn-small btn-exit">退出游戏</button>
+            </div>
+            
+            <div class="game-area">
+                <div class="signal-track">
+                    <div class="hit-line" id="hitLine"></div>
+                </div>
+                
+                <div class="judgment-display" id="judgmentDisplay"></div>
+                
+                <div class="combo-display" id="comboDisplay"></div>
+            </div>
+            
+            <div class="key-presses">
+                <div id="keyA" class="key-press key-normal">A</div>
+                <div id="keyS" class="key-press key-blue">S</div>
+                <div id="keyD" class="key-press key-red">D</div>
+                <div id="keySpace" class="key-press key-hold">空格</div>
+            </div>
+        </div>
+        
+        <!-- 游戏结果界面 -->
+        <div id="resultScreen" class="screen hidden">
+            <div class="result-box">
+                <h2>游戏结束</h2>
+                
+                <div class="final-rating" id="finalRating">S</div>
+                
+                <div class="result-stats">
+                    <div class="result-stat">
+                        <span class="result-label">最终得分</span>
+                        <span id="finalScore" class="result-value">0</span>
+                    </div>
+                    <div class="result-stat">
+                        <span class="result-label">最高连击</span>
+                        <span id="maxCombo" class="result-value">0</span>
+                    </div>
+                </div>
+                
+                <div class="judgment-summary">
+                    <div class="judgment-item">
+                        <span class="judgment-label perfect">完美</span>
+                        <span id="perfectCount" class="judgment-count">0</span>
+                    </div>
+                    <div class="judgment-item">
+                        <span class="judgment-label great">很好</span>
+                        <span id="greatCount" class="judgment-count">0</span>
+                    </div>
+                    <div class="judgment-item">
+                        <span class="judgment-label good">不错</span>
+                        <span id="goodCount" class="judgment-count">0</span>
+                    </div>
+                    <div class="judgment-item">
+                        <span class="judgment-label miss">错过</span>
+                        <span id="missCount" class="judgment-count">0</span>
+                    </div>
+                </div>
+                
+                <div class="result-buttons">
+                    <button id="restartBtn" class="btn btn-primary">再来一次</button>
+                    <button id="backToMenuBtn" class="btn">返回菜单</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
