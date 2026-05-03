@@ -137,6 +137,18 @@ body {
     font-size: 0.85rem;
 }
 
+.btn-exit {
+    background: rgba(255, 107, 107, 0.3);
+    border: 2px solid rgba(255, 107, 107, 0.5);
+    color: #ff6b6b;
+}
+
+.btn-exit:hover {
+    background: rgba(255, 107, 107, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+}
+
 .btn-large {
     padding: 18px;
     font-size: 1.2rem;
